@@ -7,6 +7,7 @@ import { AppError } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import emailService from '../services/email.service';
 import { getPaginationData } from '../utils/pagination';
+import { escapeRegex } from '../utils/regex';
 
 export const createOrder = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -14,18 +15,28 @@ export const createOrder = async (req: AuthRequest, res: Response, next: NextFun
       return next(new AppError('Please sign in to place your order.', 401));
     }
     const { items, shippingAddress, paymentMethod, couponCode, notes, guestEmail, guestName, sameAsBilling, billingAddress } = req.body;
-    
+    if (!Array.isArray(items) || items.length === 0) {
+      return next(new AppError('Order must contain at least one item.', 400));
+    }
+    if (!['razorpay', 'gpay', 'stripe', 'cod'].includes(paymentMethod)) {
+      return next(new AppError('Invalid payment method.', 400));
+    }
+
     // Validate items and compute subtotal
     let subtotal = 0;
     const orderItems = [];
     for (const item of items) {
+      const qty = Number(item.quantity);
+      if (!Number.isInteger(qty) || qty < 1) {
+        return next(new AppError('Item quantity must be a positive integer.', 400));
+      }
       const product = await Product.findById(item.productId);
       if (!product || !product.isActive) return next(new AppError(`Product ${item.productId} not found.`, 404));
-      if (product.trackInventory && product.stock < item.quantity) return next(new AppError(`Insufficient stock for ${product.name}.`, 400));
+      if (product.trackInventory && product.stock < qty) return next(new AppError(`Insufficient stock for ${product.name}.`, 400));
       const price = product.salePrice && product.salePrice < product.price ? product.salePrice : product.price;
-      const itemTotal = price * item.quantity;
+      const itemTotal = price * qty;
       subtotal += itemTotal;
-      orderItems.push({ product: product._id, name: product.name, image: product.images[0]?.url || '', sku: product.sku, price, quantity: item.quantity, customization: item.customization, subtotal: itemTotal });
+      orderItems.push({ product: product._id, name: product.name, image: product.images[0]?.url || '', sku: product.sku, price, quantity: qty, customization: item.customization, subtotal: itemTotal });
     }
     
     // Coupon
@@ -123,7 +134,10 @@ export const getAllOrders = async (req: Request, res: Response, next: NextFuncti
     if (status) filter.orderStatus = status;
     if (paymentStatus) filter.paymentStatus = paymentStatus;
     if (startDate || endDate) filter.createdAt = { ...(startDate && { $gte: new Date(startDate as string) }), ...(endDate && { $lte: new Date(endDate as string) }) };
-    if (search) filter.$or = [{ orderNumber: { $regex: search, $options:'i' } }, { guestEmail: { $regex: search, $options:'i' } }];
+    if (search) {
+      const safeSearch = escapeRegex(String(search));
+      filter.$or = [{ orderNumber: { $regex: safeSearch, $options: 'i' } }, { guestEmail: { $regex: safeSearch, $options: 'i' } }];
+    }
     const skip = (+page-1) * +limit;
     const [orders, total] = await Promise.all([
       Order.find(filter).populate('user','name email').sort('-createdAt').skip(skip).limit(+limit),

@@ -1,18 +1,32 @@
 import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
 import { AppError } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import emailService from '../services/email.service';
+import { getJwtSecret, getJwtRefreshSecret } from '../utils/jwt';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'engravia-super-secret-jwt-key-2025-very-long-string';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'engravia-refresh-secret-key-2025-different-string';
+const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
+
+const pickAddressFields = (body: any) => ({
+  ...(body.label !== undefined && { label: String(body.label).trim() }),
+  ...(body.fullName !== undefined && { fullName: String(body.fullName).trim() }),
+  ...(body.phone !== undefined && { phone: String(body.phone).trim() }),
+  ...(body.line1 !== undefined && { line1: String(body.line1).trim() }),
+  ...(body.line2 !== undefined && { line2: String(body.line2).trim() }),
+  ...(body.city !== undefined && { city: String(body.city).trim() }),
+  ...(body.state !== undefined && { state: String(body.state).trim() }),
+  ...(body.pincode !== undefined && { pincode: String(body.pincode).trim() }),
+  ...(body.country !== undefined && { country: String(body.country).trim() }),
+  ...(body.isDefault !== undefined && { isDefault: Boolean(body.isDefault) }),
+});
 
 const signAccess = (id: string, role: string, email: string) =>
-  jwt.sign({ id, role, email }, JWT_SECRET, { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any });
+  jwt.sign({ id, role, email }, getJwtSecret(), { expiresIn: (process.env.JWT_EXPIRES_IN || '7d') as any });
 
 const signRefresh = (id: string) =>
-  jwt.sign({ id }, JWT_REFRESH_SECRET, { expiresIn: '30d' });
+  jwt.sign({ id }, getJwtRefreshSecret(), { expiresIn: '30d' });
 
 const sendTokens = (res: Response, user: any, statusCode = 200) =>
   res.status(statusCode).json({
@@ -25,30 +39,36 @@ const sendTokens = (res: Response, user: any, statusCode = 200) =>
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name, email, phone, password } = req.body;
-    if (!email || !phone) return next(new AppError('Both email and phone number are required for registration.', 400));
-    
+    if (!email || !phone || !password) {
+      return next(new AppError('Name, email, phone number, and password are required for registration.', 400));
+    }
+
     const phoneDigits = String(phone).replace(/\D/g, '');
-    const cleanPhone = (phoneDigits.length === 12 && phoneDigits.startsWith('91')) ? phoneDigits.slice(2) : ((phoneDigits.length === 11 && phoneDigits.startsWith('0')) ? phoneDigits.slice(1) : phoneDigits);
+    const cleanPhone = (phoneDigits.length === 12 && phoneDigits.startsWith('91'))
+      ? phoneDigits.slice(2)
+      : ((phoneDigits.length === 11 && phoneDigits.startsWith('0')) ? phoneDigits.slice(1) : phoneDigits);
     if (cleanPhone.length !== 10) {
       return next(new AppError('Please enter a valid 10-digit phone number.', 400));
     }
 
     const cleanEmail = String(email).trim().toLowerCase();
     if (await User.findOne({ email: cleanEmail })) return next(new AppError('Email already registered. Please sign in.', 409));
-    
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const otp = generateOtp();
     const user = await User.create({
-      name: name || 'Valued Customer',
+      name: String(name || 'Valued Customer').trim(),
       email: cleanEmail,
-      phone,
-      password,
+      phone: String(phone).trim(),
+      password: String(password),
       isVerified: false,
       otp: { code: otp, expiresAt: new Date(Date.now() + 15 * 60000) }
     });
-    
+
     await emailService.sendOTP(cleanEmail, user.name, otp);
-    console.log(`[AUTH REGISTRATION] OTP for ${cleanEmail} (userId: ${user._id}): ${otp}`);
-    
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[AUTH REGISTRATION] OTP for ${cleanEmail} (userId: ${user._id}): ${otp}`);
+    }
+
     res.status(201).json({
       success: true,
       message: 'Registration successful. Please check your email for the 6-digit OTP code.',
@@ -63,7 +83,7 @@ export const verifyOTP = async (req: Request, res: Response, next: NextFunction)
     if (!userId || !otp) return next(new AppError('User ID and OTP code are required.', 400));
     const user = await User.findById(userId);
     if (!user) return next(new AppError('User account not found.', 404));
-    
+
     if (user.isVerified) {
       return sendTokens(res, user);
     }
@@ -80,7 +100,7 @@ export const verifyOTP = async (req: Request, res: Response, next: NextFunction)
     if (submittedOtp !== String(user.otp.code).trim()) {
       return next(new AppError('Invalid OTP code. Please enter the exact 6-digit OTP sent to your email.', 400));
     }
-    
+
     user.isVerified = true;
     user.otp = undefined;
     await user.save({ validateBeforeSave: false });
@@ -97,11 +117,13 @@ export const resendOTP = async (req: Request, res: Response, next: NextFunction)
     if (user.isVerified) {
       return sendTokens(res, user);
     }
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     user.otp = { code: otp, expiresAt: new Date(Date.now() + 15 * 60000) };
     await user.save({ validateBeforeSave: false });
     await emailService.sendOTP(user.email, user.name, otp);
-    console.log(`[AUTH RESEND OTP] New OTP for ${user.email}: ${otp}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[AUTH RESEND OTP] New OTP for ${user.email}: ${otp}`);
+    }
     res.json({ success: true, message: 'A new 6-digit OTP has been sent to your email.' });
   } catch (e) { next(e); }
 };
@@ -113,8 +135,9 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     const cleanEmail = String(email).trim().toLowerCase();
     let user = await User.findOne({ email: cleanEmail, isActive: true }).select('+password');
 
-    // Auto-create initial super admin if no super admin exists in DB and logging in with default credentials
-    if (!user && cleanEmail === 'admin@engravialabs.com') {
+    // Dev-only convenience bootstrap when database has not been seeded yet, gated by bootstrap password
+    const bootstrapPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD || 'Admin@12345';
+    if (!user && process.env.NODE_ENV !== 'production' && cleanEmail === 'admin@engravialabs.com' && password === bootstrapPassword) {
       const superAdminCount = await User.countDocuments({ role: 'super_admin' });
       if (superAdminCount === 0) {
         const newAdmin = await User.create({
@@ -130,7 +153,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       }
     }
 
-    if (!user || !user.password || !(await user.comparePassword(password))) {
+    if (!user || !user.password || !(await user.comparePassword(String(password)))) {
       return next(new AppError('Invalid email or password.', 401));
     }
     if (!user.isVerified) {
@@ -146,7 +169,7 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
   try {
     const { refreshToken: token } = req.body;
     if (!token) return next(new AppError('Refresh token required.', 400));
-    const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET!) as { id: string };
+    const decoded = jwt.verify(String(token), getJwtRefreshSecret()) as { id: string };
     const user = await User.findById(decoded.id);
     if (!user || !user.isActive) return next(new AppError('User not found.', 401));
     res.json({ success: true, accessToken: signAccess(user._id.toString(), user.role, user.email) });
@@ -155,10 +178,11 @@ export const refreshToken = async (req: Request, res: Response, next: NextFuncti
 
 export const forgotPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email });
+    const cleanEmail = String(req.body.email || '').trim().toLowerCase();
+    if (!cleanEmail) return next(new AppError('Email is required.', 400));
+    const user = await User.findOne({ email: cleanEmail });
     if (user) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const otp = generateOtp();
       user.otp = { code: otp, expiresAt: new Date(Date.now() + 15 * 60000) };
       await user.save({ validateBeforeSave: false });
       await emailService.sendPasswordResetOTP(user.email, user.name, otp);
@@ -170,11 +194,19 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
 export const resetPassword = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { userId, otp, newPassword } = req.body;
+    if (!userId || !otp || !newPassword) {
+      return next(new AppError('User ID, OTP, and new password are required.', 400));
+    }
+    if (String(newPassword).length < 8) {
+      return next(new AppError('New password must be at least 8 characters.', 400));
+    }
     const user = await User.findById(userId).select('+otp');
     if (!user) return next(new AppError('User not found.', 404));
-    if (!user.otp || user.otp.code !== otp || user.otp.expiresAt < new Date())
+    if (!user.otp || !user.otp.code || String(user.otp.code).trim() !== String(otp).trim() || new Date(user.otp.expiresAt).getTime() < Date.now()) {
       return next(new AppError('Invalid or expired OTP.', 400));
-    user.password = newPassword; user.otp = undefined;
+    }
+    user.password = String(newPassword);
+    user.otp = undefined;
     await user.save();
     await emailService.sendPasswordChangedNotification(user.email, user.name);
     res.json({ success: true, message: 'Password reset successfully.' });
@@ -193,10 +225,13 @@ export const getMe = async (req: AuthRequest, res: Response, next: NextFunction)
 export const changePassword = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword || String(newPassword).length < 8) {
+      return next(new AppError('Current password and a new password of at least 8 characters are required.', 400));
+    }
     const user = await User.findById(req.user!.id).select('+password');
-    if (!user || !(await user.comparePassword(currentPassword)))
+    if (!user || !(await user.comparePassword(String(currentPassword))))
       return next(new AppError('Current password is incorrect.', 401));
-    user.password = newPassword;
+    user.password = String(newPassword);
     await user.save();
     res.json({ success: true, message: 'Password changed successfully.' });
   } catch (e) { next(e); }
@@ -205,10 +240,11 @@ export const changePassword = async (req: AuthRequest, res: Response, next: Next
 export const updateProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const update: any = {};
-    if (req.body.name) update.name = req.body.name;
-    if (req.body.phone) update.phone = req.body.phone;
+    if (req.body.name) update.name = String(req.body.name).trim();
+    if (req.body.phone) update.phone = String(req.body.phone).trim();
     if (req.file) update.avatar = (req.file as any).path;
     const user = await User.findByIdAndUpdate(req.user!.id, update, { new: true, runValidators: true });
+    if (!user) return next(new AppError('User not found.', 404));
     res.json({ success: true, user });
   } catch (e) { next(e); }
 };
@@ -217,8 +253,9 @@ export const addAddress = async (req: AuthRequest, res: Response, next: NextFunc
   try {
     const user = await User.findById(req.user!.id);
     if (!user) return next(new AppError('User not found.', 404));
-    if (req.body.isDefault) user.addresses.forEach(a => { a.isDefault = false; });
-    user.addresses.push(req.body);
+    const addr = pickAddressFields(req.body);
+    if (addr.isDefault) user.addresses.forEach(a => { a.isDefault = false; });
+    user.addresses.push(addr as any);
     await user.save();
     res.json({ success: true, addresses: user.addresses });
   } catch (e) { next(e); }
@@ -230,8 +267,9 @@ export const updateAddress = async (req: AuthRequest, res: Response, next: NextF
     if (!user) return next(new AppError('User not found.', 404));
     const addr = (user.addresses as any).id(req.params.addressId);
     if (!addr) return next(new AppError('Address not found.', 404));
-    if (req.body.isDefault) user.addresses.forEach(a => { a.isDefault = false; });
-    Object.assign(addr, req.body);
+    const updates = pickAddressFields(req.body);
+    if (updates.isDefault) user.addresses.forEach(a => { a.isDefault = false; });
+    Object.assign(addr, updates);
     await user.save();
     res.json({ success: true, addresses: user.addresses });
   } catch (e) { next(e); }

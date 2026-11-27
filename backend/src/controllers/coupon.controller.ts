@@ -5,13 +5,20 @@ import { AppError } from '../middleware/error.middleware';
 export const validateCoupon = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { code, orderAmount } = req.body;
-    const coupon = await Coupon.findOne({ code: code.toUpperCase(), isActive: true, startsAt: { $lte: new Date() }, expiresAt: { $gte: new Date() } });
+    if (!code || typeof code !== 'string') {
+      return next(new AppError('Coupon code is required.', 400));
+    }
+    const numericOrderAmount = Number(orderAmount);
+    if (!Number.isFinite(numericOrderAmount) || numericOrderAmount < 0) {
+      return next(new AppError('Valid order amount is required.', 400));
+    }
+    const coupon = await Coupon.findOne({ code: code.trim().toUpperCase(), isActive: true, startsAt: { $lte: new Date() }, expiresAt: { $gte: new Date() } });
     if (!coupon) return next(new AppError('Invalid or expired coupon code.', 400));
     if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) return next(new AppError('Coupon usage limit reached.', 400));
-    if (orderAmount < (coupon.minOrderAmount || 0)) return next(new AppError(`Minimum order amount ₹${coupon.minOrderAmount} required.`, 400));
+    if (numericOrderAmount < (coupon.minOrderAmount || 0)) return next(new AppError(`Minimum order amount ₹${coupon.minOrderAmount} required.`, 400));
     let discount = 0;
-    if (coupon.type === 'percentage') discount = Math.min((orderAmount * coupon.value) / 100, coupon.maxDiscount || Infinity);
-    else if (coupon.type === 'fixed') discount = Math.min(coupon.value, orderAmount);
+    if (coupon.type === 'percentage') discount = Math.min((numericOrderAmount * coupon.value) / 100, coupon.maxDiscount || Infinity);
+    else if (coupon.type === 'fixed') discount = Math.min(coupon.value, numericOrderAmount);
     else if (coupon.type === 'free_shipping') discount = 0;
     res.json({ success: true, coupon: { code: coupon.code, type: coupon.type, value: coupon.value, discount: Math.round(discount) } });
   } catch (e) { next(e); }

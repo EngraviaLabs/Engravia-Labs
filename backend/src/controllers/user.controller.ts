@@ -4,13 +4,17 @@ import Product from '../models/Product';
 import { AppError } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { getPaginationData } from '../utils/pagination';
+import { escapeRegex } from '../utils/regex';
 
 export const getAllUsersAdmin = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page = 1, limit = 20, search, role } = req.query;
     const filter: any = {};
     if (role) filter.role = role;
-    if (search) filter.$or = [{ name: { $regex: search, $options: 'i' } }, { email: { $regex: search, $options: 'i' } }];
+    if (search) {
+      const safeSearch = escapeRegex(String(search));
+      filter.$or = [{ name: { $regex: safeSearch, $options: 'i' } }, { email: { $regex: safeSearch, $options: 'i' } }];
+    }
     const skip = (+page - 1) * +limit;
     const [users, total] = await Promise.all([
       User.find(filter).sort('-createdAt').skip(skip).limit(+limit).select('-password -refreshToken'),

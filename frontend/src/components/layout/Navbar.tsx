@@ -107,15 +107,15 @@ export default function Navbar() {
             <input
               type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
               onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  window.location.href = `/product?search=${searchQuery}`;
+                if (e.key === 'Enter' && searchQuery.trim()) {
+                  window.location.href = `/product?search=${encodeURIComponent(searchQuery.trim())}`;
                   setSearchOpen(false);
                 }
               }}
               placeholder="Search marble name plates, memorial stones..."
               className="flex-1 bg-[#1A1A1A] border border-[rgba(212,175,55,0.2)] text-white px-4 py-3 text-sm font-poppins outline-none focus:border-[#D4AF37] transition-colors placeholder:text-[rgba(255,255,255,0.3)]"
             />
-            <Link href={`/product?search=${searchQuery}`} className="btn-luxury text-[11px] py-3 px-6 inline-block" onClick={() => setSearchOpen(false)}>Search</Link>
+            <Link href={`/product?search=${encodeURIComponent(searchQuery.trim())}`} className="btn-luxury text-[11px] py-3 px-6 inline-block" onClick={() => setSearchOpen(false)}>Search</Link>
           </div>
         </div>
       )}

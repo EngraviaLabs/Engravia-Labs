@@ -27,8 +27,14 @@ export const createReview = async (req: AuthRequest, res: Response, next: NextFu
     });
     const images = ((req.files as any[]) || []).map((f: any) => ({ url: f.path, publicId: f.filename }));
     const review = await Review.create({
-      ...req.body, product: req.params.productId, user: req.user!.id,
-      order: verifiedOrder?._id, isVerifiedPurchase: !!verifiedOrder, images,
+      rating: req.body.rating,
+      title: req.body.title,
+      body: req.body.body,
+      product: String(req.params.productId) as any,
+      user: req.user!.id,
+      order: verifiedOrder?._id,
+      isVerifiedPurchase: !!verifiedOrder,
+      images,
     });
     res.status(201).json({ success: true, review });
   } catch (e) { next(e); }

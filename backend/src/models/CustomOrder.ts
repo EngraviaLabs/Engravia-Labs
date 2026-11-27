@@ -27,7 +27,12 @@ const customOrderSchema = new Schema<ICustomOrder>({
   convertedOrderId: { type: Schema.Types.ObjectId, ref: 'Order' },
 }, { timestamps: true });
 customOrderSchema.pre('save', async function () {
-  if (this.isModified('status')) this.statusHistory.push({ status: this.status, timestamp: new Date() });
+  if (this.isModified('status')) {
+    const last = this.statusHistory[this.statusHistory.length - 1];
+    if (!last || last.status !== this.status) {
+      this.statusHistory.push({ status: this.status, timestamp: new Date() });
+    }
+  }
 });
 customOrderSchema.index({ user: 1, createdAt: -1 });
 customOrderSchema.index({ status: 1, createdAt: -1 });

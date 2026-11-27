@@ -7,12 +7,27 @@ import { getPaginationData } from '../utils/pagination';
 
 export const createCustomOrder = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const {
+      productType, material, size, color, textRequirement,
+      fontStyle, additionalNotes, guestEmail, guestName, guestPhone,
+    } = req.body;
     const images = ((req.files as any[]) || []).map((f: any) => ({ url: f.path, publicId: f.filename }));
     const customOrder = await CustomOrder.create({
-      ...req.body, user: req.user?.id, referenceImages: images,
+      productType,
+      material,
+      size,
+      color,
+      textRequirement,
+      fontStyle,
+      additionalNotes,
+      guestEmail,
+      guestName,
+      guestPhone,
+      user: req.user?.id,
+      referenceImages: images,
     });
-    const email = req.user?.email || req.body.guestEmail;
-    const name = req.body.guestName || 'Valued Customer';
+    const email = req.user?.email || guestEmail;
+    const name = guestName || 'Valued Customer';
     if (email) await emailService.sendCustomOrderReceived(email, name);
     res.status(201).json({ success: true, customOrder });
   } catch (e) { next(e); }
@@ -44,11 +59,18 @@ export const updateCustomOrderStatus = async (req: Request, res: Response, next:
     const { status, note, quotedPrice, quotationNote, quotationFile } = req.body;
     const order = await CustomOrder.findById(req.params.id).populate('user', 'name email');
     if (!order) return next(new AppError('Custom order not found.', 404));
-    order.status = status;
-    if (quotedPrice) order.quotedPrice = quotedPrice;
-    if (quotationNote) order.quotationNote = quotationNote;
-    if (quotationFile) order.quotationFile = quotationFile;
-    if (note) order.statusHistory[order.statusHistory.length - 1].note = note;
+    const statusChanged = status && status !== order.status;
+    if (status) order.status = status;
+    if (quotedPrice !== undefined) order.quotedPrice = quotedPrice;
+    if (quotationNote !== undefined) order.quotationNote = quotationNote;
+    if (quotationFile !== undefined) order.quotationFile = quotationFile;
+    if (statusChanged || note) {
+      order.statusHistory.push({
+        status: order.status,
+        timestamp: new Date(),
+        ...(note && { note: String(note) }),
+      });
+    }
     await order.save();
     res.json({ success: true, order });
   } catch (e) { next(e); }

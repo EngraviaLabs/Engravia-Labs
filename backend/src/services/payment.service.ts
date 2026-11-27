@@ -31,7 +31,10 @@ export const verifyRazorpaySignature = (orderId: string, paymentId: string, sign
     .createHmac('sha256', key_secret)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
-  return expected === signature;
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const signatureBuf = Buffer.from(String(signature || ''), 'utf8');
+  if (expectedBuf.length !== signatureBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, signatureBuf);
 };
 
 export const createStripePaymentIntent = async (amount: number, metadata?: Record<string, string>) => {

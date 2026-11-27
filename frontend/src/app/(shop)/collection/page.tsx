@@ -15,7 +15,7 @@ export default function CollectionsPage() {
       <Navbar />
       <main className="min-h-screen bg-[#0D0D0D] pt-24 pb-20">
         <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
-          
+
           {/* Header */}
           <div className="text-center mb-16">
             <div className="text-[11px] font-semibold tracking-[6px] uppercase text-[#D4AF37] mb-3 flex items-center justify-center gap-4">

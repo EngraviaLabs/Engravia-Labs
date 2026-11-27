@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import { getJwtSecret } from '../utils/jwt';
 
 export interface AuthRequest extends Request {
   user?: { id: string; role: string; email: string };
@@ -11,7 +12,7 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
     const token = req.headers.authorization?.startsWith('Bearer ')
       ? req.headers.authorization.split(' ')[1] : null;
     if (!token) return res.status(401).json({ success: false, message: 'Access denied. No token.' });
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as { id: string; role: string; email: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as { id: string; role: string; email: string };
     const user = await User.findById(decoded.id).select('_id role email isActive');
     if (!user || !user.isActive) return res.status(401).json({ success: false, message: 'User not found or deactivated.' });
     req.user = { id: user._id.toString(), role: user.role, email: user.email };
@@ -23,8 +24,11 @@ export const optionalAuth = async (req: AuthRequest, _res: Response, next: NextF
   try {
     const token = req.headers.authorization?.split(' ')[1];
     if (token) {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as { id: string; role: string; email: string };
-      req.user = decoded;
+      const decoded = jwt.verify(token, getJwtSecret()) as { id: string; role: string; email: string };
+      const user = await User.findById(decoded.id).select('_id role email isActive');
+      if (user && user.isActive) {
+        req.user = { id: user._id.toString(), role: user.role, email: user.email };
+      }
     }
   } catch (_) {}
   next();

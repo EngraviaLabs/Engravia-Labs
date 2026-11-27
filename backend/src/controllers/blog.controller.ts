@@ -4,6 +4,7 @@ import { AppError } from '../middleware/error.middleware';
 import { AuthRequest } from '../middleware/auth.middleware';
 import slugify from '../utils/slugify';
 import { getPaginationData } from '../utils/pagination';
+import { escapeRegex } from '../utils/regex';
 
 export const getPublishedBlogs = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -11,7 +12,10 @@ export const getPublishedBlogs = async (req: Request, res: Response, next: NextF
     const filter: any = { status: 'published' };
     if (category) filter.categories = category;
     if (tag) filter.tags = tag;
-    if (search) filter.$or = [{ title: { $regex: search, $options: 'i' } }, { excerpt: { $regex: search, $options: 'i' } }];
+    if (search) {
+      const safeSearch = escapeRegex(String(search));
+      filter.$or = [{ title: { $regex: safeSearch, $options: 'i' } }, { excerpt: { $regex: safeSearch, $options: 'i' } }];
+    }
     const skip = (+page - 1) * +limit;
     const [blogs, total] = await Promise.all([
       Blog.find(filter).populate('author', 'name avatar').sort('-publishedAt').skip(skip).limit(+limit).select('-content'),
