@@ -80,7 +80,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       >
         <div className="px-5 py-5 border-b border-[rgba(212,175,55,0.1)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src="/images/logo-emblem.png" alt="Engravia Logo" className="h-9 w-auto object-contain filter drop-shadow-[0_0_10px_rgba(212,175,55,0.5)]" />
+            <img src="/images/logo-emblem-v2.png" alt="Engravia Logo" className="h-9 w-auto object-contain filter drop-shadow-[0_0_10px_rgba(212,175,55,0.5)]" />
             <div>
               <div className="font-cinzel text-[13px] font-bold text-[#D4AF37] tracking-[2px] leading-tight">ENGRAVIA LABS</div>
               <div className="text-[9px] text-[rgba(255,255,255,0.4)] tracking-[2px] uppercase mt-0.5 font-medium">Admin Console</div>

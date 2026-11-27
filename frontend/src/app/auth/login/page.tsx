@@ -35,7 +35,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8 flex flex-col items-center">
           <Link href="/" className="inline-block mb-3 group">
-            <img src="/images/logo-transparent.png" alt="Engravia Labs Logo" className="h-28 w-auto object-contain filter drop-shadow-[0_0_20px_rgba(212,175,55,0.5)] group-hover:scale-105 transition-all duration-300" />
+            <img src="/images/logo-emblem-v2.png" alt="Engravia Labs Logo" className="h-28 w-auto object-contain filter drop-shadow-[0_0_20px_rgba(212,175,55,0.5)] group-hover:scale-105 transition-all duration-300" />
           </Link>
           <h1 className="font-cinzel text-2xl font-bold text-white mt-4 mb-2">Welcome Back</h1>
           <p className="text-[rgba(255,255,255,0.5)] text-sm">Sign in to your account</p>

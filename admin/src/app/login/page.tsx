@@ -45,7 +45,7 @@ export default function AdminLoginPage() {
       <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(45deg,#D4AF37 0,#D4AF37 1px,transparent 1px,transparent 60px)' }} />
       <div className="w-full max-w-md relative">
         <div className="text-center mb-8 flex flex-col items-center">
-          <img src="/images/logo-transparent.png" alt="Engravia Labs Logo" className="h-28 w-auto object-contain mb-3 filter drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" />
+          <img src="/images/logo-emblem-v2.png" alt="Engravia Labs Logo" className="h-28 w-auto object-contain mb-3 filter drop-shadow-[0_0_20px_rgba(212,175,55,0.5)]" />
           <div className="text-[11px] text-[rgba(255,255,255,0.4)] tracking-[3px] uppercase">Admin Console</div>
         </div>
         <div className="bg-[#1A1A1A] border border-[rgba(212,175,55,0.15)] p-8">

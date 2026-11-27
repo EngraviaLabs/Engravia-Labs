@@ -39,7 +39,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 sm:gap-3.5 group shrink-0 min-w-0">
           <Image
-            src="/images/logo-emblem.png"
+            src="/images/logo-emblem-v2.png"
             alt="Engravia Labs Seal"
             width={44}
             height={44}
