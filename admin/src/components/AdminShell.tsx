@@ -128,7 +128,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <span className="hidden sm:inline-block text-[11px] bg-[rgba(212,175,55,0.1)] border border-[rgba(212,175,55,0.2)] text-[#D4AF37] px-3 py-1 font-semibold tracking-wide">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-400 mr-1.5" />LIVE
             </span>
-            <a href={process.env.NEXT_PUBLIC_FRONTEND_URL || 'http://localhost:3000'} target="_blank" rel="noreferrer" className="btn-outline text-[10px] py-1.5 px-2.5 sm:px-3 whitespace-nowrap">View Store ↗</a>
+            <a href={process.env.NEXT_PUBLIC_FRONTEND_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://engravialabs.in/'} target="_blank" rel="noopener noreferrer" className="btn-outline text-[10px] py-1.5 px-2.5 sm:px-3 whitespace-nowrap">View Store ↗</a>
           </div>
         </div>
         <div className="p-4 sm:p-6 lg:p-8">{children}</div>
