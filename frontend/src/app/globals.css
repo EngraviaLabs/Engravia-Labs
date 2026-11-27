@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --color-gold: #D4AF37;
   --color-light-gold: #F5E6A3;
   --color-dark-bg: #0D0D0D;
@@ -17,8 +17,6 @@
   --light-gold: #F5E6A3;
   --black: #0D0D0D;
   --black-2: #1A1A1A;
-  --font-cinzel: 'Cinzel', serif;
-  --font-poppins: 'Poppins', sans-serif;
 }
 
 @layer base {
