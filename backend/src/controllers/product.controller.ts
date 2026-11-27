@@ -46,7 +46,7 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
     if (search) filter.$text = { $search: search as string };
     const skip = (+page - 1) * +limit;
     const [products, total] = await Promise.all([
-      Product.find(filter).populate('category','name slug').sort(sort as string).skip(skip).limit(+limit).select('-customizationFields -seo').lean(),
+      Product.find(filter).populate('category','name slug').sort(sort as string).skip(skip).limit(+limit).select('-customizationFields -seo').slice('images', 1).lean(),
       Product.countDocuments(filter),
     ]);
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
@@ -83,7 +83,7 @@ export const getAdminProductById = async (req: Request, res: Response, next: Nex
 export const getFeaturedProducts = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isFeatured: true, isActive: true }).limit(8).sort('-createdAt')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category isBestSeller').lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category isBestSeller').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }
@@ -92,7 +92,7 @@ export const getFeaturedProducts = async (req: Request, res: Response, next: Nex
 export const getBestSellers = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isBestSeller: true, isActive: true }).limit(8).sort('-salesCount')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }
@@ -101,7 +101,7 @@ export const getBestSellers = async (req: Request, res: Response, next: NextFunc
 export const getNewArrivals = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isActive: true }).limit(8).sort('-createdAt')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }

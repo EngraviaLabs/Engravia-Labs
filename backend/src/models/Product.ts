@@ -65,6 +65,12 @@ const productSchema = new Schema<IProduct>({
 productSchema.index({ name: 'text', description: 'text', tags: 'text' });
 productSchema.index({ category: 1, isActive: 1 });
 productSchema.index({ isFeatured: 1, isBestSeller: 1, isActive: 1 });
+productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isBestSeller: 1, isActive: 1, salesCount: -1 });
+productSchema.index({ isFeatured: 1, isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, salesCount: -1 });
+productSchema.index({ isActive: 1, price: 1 });
+productSchema.index({ isActive: 1, rating: -1 });
 productSchema.index({ price: 1, rating: -1 });
 
 export default mongoose.model<IProduct>('Product', productSchema);

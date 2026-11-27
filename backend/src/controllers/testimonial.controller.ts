@@ -5,7 +5,8 @@ import { deleteFromCloudinary } from '../config/cloudinary';
 
 export const getPublishedTestimonials = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const testimonials = await Testimonial.find({ isPublished: true }).sort('displayOrder').lean();
+    const testimonials = await Testimonial.find({ isPublished: true }).lean();
+    testimonials.sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
     res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, testimonials });
   } catch (e) { next(e); }
@@ -13,7 +14,8 @@ export const getPublishedTestimonials = async (_req: Request, res: Response, nex
 
 export const getAllTestimonialsAdmin = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const testimonials = await Testimonial.find().sort('displayOrder');
+    const testimonials = await Testimonial.find().lean();
+    testimonials.sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
     res.json({ success: true, testimonials });
   } catch (e) { next(e); }
 };

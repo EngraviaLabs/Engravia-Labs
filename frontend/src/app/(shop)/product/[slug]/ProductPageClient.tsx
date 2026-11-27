@@ -45,7 +45,20 @@ export default function ProductPageClient({ slug, initialProduct }: { slug: stri
   const hasColorCustomField = customFields.some(
     (f: any) => f.type === 'color' || /colou?r/i.test(f.name || '') || /colou?r/i.test(f.label || '')
   );
-  const attributeColors: string[] = !hasColorCustomField && Array.isArray(product.colors) ? product.colors : [];
+  const attributeColors: string[] = !hasColorCustomField && Array.isArray(product.colors)
+    ? product.colors.flatMap((c: any) => {
+        if (typeof c === 'string' && c.trim().startsWith('[')) {
+          try {
+            let parsed: any = JSON.parse(c);
+            while (Array.isArray(parsed) && parsed.length === 1 && typeof parsed[0] === 'string' && parsed[0].startsWith('[')) {
+              parsed = JSON.parse(parsed[0]);
+            }
+            if (Array.isArray(parsed)) return parsed.map(String);
+          } catch {}
+        }
+        return typeof c === 'string' ? [c] : [];
+      })
+    : [];
 
   const validateCustomization = () => {
     const missing = customFields.filter((f: any, idx: number) => {

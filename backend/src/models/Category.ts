@@ -22,5 +22,7 @@ const categorySchema = new Schema<ICategory>({
 }, { timestamps: true });
 
 categorySchema.index({ parent: 1, isVisible: 1, displayOrder: 1 });
+categorySchema.index({ isVisible: 1, displayOrder: 1 });
+categorySchema.index({ displayOrder: 1 });
 
 export default mongoose.model<ICategory>('Category', categorySchema);

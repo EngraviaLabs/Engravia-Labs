@@ -55,6 +55,27 @@ function parseColorOption(opt: string): { label: string; hex: string } {
   return { label: trimmed, hex: found?.hex || '#D4AF37' };
 }
 
+function normalizeStringList(raw: any): string[] {
+  const result: string[] = [];
+  const walk = (item: any) => {
+    if (Array.isArray(item)) {
+      item.forEach(walk);
+    } else if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (!trimmed) return;
+      if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+        try {
+          walk(JSON.parse(trimmed));
+          return;
+        } catch {}
+      }
+      result.push(trimmed);
+    }
+  };
+  walk(raw);
+  return result;
+}
+
 function slugifyFieldName(label: string): string {
   return label
     .trim()
@@ -99,9 +120,9 @@ export default function ProductForm({ productId }: Props) {
             price: String(p.price ?? ''),
             salePrice: p.salePrice ? String(p.salePrice) : '',
             stock: String(p.stock ?? 0),
-            material: (p.material || []).join(', '),
-            colors: (p.colors || []).join(', '),
-            sizes: (p.sizes || []).join(', '),
+            material: normalizeStringList(p.material).join(', '),
+            colors: normalizeStringList(p.colors).join(', '),
+            sizes: normalizeStringList(p.sizes).join(', '),
             isFeatured: Boolean(p.isFeatured),
             isBestSeller: Boolean(p.isBestSeller),
             isCustomizable: Boolean(p.isCustomizable),

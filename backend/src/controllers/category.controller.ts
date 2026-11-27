@@ -7,7 +7,9 @@ import slugify from '../utils/slugify';
 export const getCategories = async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const categories = await Category.find({ isVisible: true })
-      .sort('displayOrder').populate('parent', 'name slug').lean();
+      .populate('parent', 'name slug')
+      .lean();
+    categories.sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
     res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, categories });
   } catch (e) { next(e); }
@@ -23,7 +25,10 @@ export const getCategoryBySlug = async (req: Request, res: Response, next: NextF
 
 export const getAllCategoriesAdmin = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const categories = await Category.find().sort('displayOrder').populate('parent', 'name slug').lean();
+    const categories = await Category.find()
+      .populate('parent', 'name slug')
+      .lean();
+    categories.sort((a: any, b: any) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
     res.json({ success: true, categories });
   } catch (e) { next(e); }
 };
