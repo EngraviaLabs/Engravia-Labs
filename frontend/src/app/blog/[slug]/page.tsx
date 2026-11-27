@@ -1,31 +1,35 @@
 import { Metadata } from 'next';
+import { cache } from 'react';
 import Navbar from '../../../components/layout/Navbar';
 import Footer from '../../../components/layout/Footer';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getImageUrl } from '../../../lib/utils';
-import { notFound } from 'next/navigation';
+import { getImageUrl, isInlineImage } from '../../../lib/utils';
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
-async function getBlog(slug: string) {
+const getBlog = cache(async (slug: string) => {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/blogs/${slug}`, { next: { revalidate: 300 } });
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/blogs/${slug}`, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(2500),
+    });
     if (!res.ok) return null;
     const data = await res.json();
     return data.blog;
   } catch {
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const blog = await getBlog(params.slug);
+  const { slug } = await params;
+  const blog = await getBlog(slug);
   if (!blog) return { title: 'Blog Post – ENGRAVIA LABS' };
   return {
     title: blog.seo?.metaTitle || `${blog.title} – ENGRAVIA LABS`,
     description: blog.seo?.metaDescription || blog.excerpt,
-    alternates: { canonical: `https://engravialabs.com/blog/${params.slug}` },
+    alternates: { canonical: `https://engravialabs.com/blog/${slug}` },
     openGraph: {
       title: blog.title, description: blog.excerpt, type: 'article',
       images: blog.featuredImage?.url ? [{ url: blog.featuredImage.url }] : [],
@@ -34,7 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const blog = await getBlog(params.slug);
+  const { slug } = await params;
+  const blog = await getBlog(slug);
 
   if (!blog) {
     return (
@@ -90,7 +95,7 @@ export default async function BlogPostPage({ params }: Props) {
 
           {blog.featuredImage?.url && (
             <div className="relative aspect-video mb-10 bg-[#111] overflow-hidden">
-              <Image src={getImageUrl(blog.featuredImage.url)} alt={blog.title} fill unoptimized className="object-cover" sizes="800px" priority />
+              <Image src={getImageUrl(blog.featuredImage.url)} alt={blog.title} fill unoptimized={isInlineImage(blog.featuredImage.url)} className="object-cover" sizes="800px" priority />
             </div>
           )}
 

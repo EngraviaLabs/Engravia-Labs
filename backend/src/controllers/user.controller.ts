@@ -73,8 +73,9 @@ export const getSettingsAdmin = async (_req: Request, res: Response, next: NextF
 export const getPublicSettings = async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const Setting = (await import('../models/Setting')).default;
-    const settings = await Setting.find();
+    const settings = await Setting.find().lean();
     const grouped = settings.reduce((acc: any, s) => { if (!acc[s.group]) acc[s.group] = {}; acc[s.group][s.key] = s.value; return acc; }, {});
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, settings: grouped });
   } catch (e) { next(e); }
 };

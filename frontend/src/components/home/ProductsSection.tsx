@@ -7,13 +7,30 @@ import { useBestSellers, useFeaturedProducts } from '../../hooks/useProducts';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/api';
 
-export default function ProductsSection() {
-  const [tab, setTab] = useState<'bestsellers'|'featured'|'new'>('bestsellers');
-  const { data: bestsellers=[] } = useBestSellers();
-  const { data: featured=[] } = useFeaturedProducts();
-  const { data: newArrivals=[] } = useQuery({ queryKey:['new-arrivals'], queryFn: async()=>{ const {data}=await api.get('/products/new-arrivals'); return data.products; } });
+interface ProductsSectionProps {
+  initialBestSellers?: any[];
+  initialFeatured?: any[];
+  initialNewArrivals?: any[];
+}
 
-  const products = tab==='bestsellers' ? bestsellers : tab==='featured' ? featured : newArrivals;
+export default function ProductsSection({
+  initialBestSellers,
+  initialFeatured,
+  initialNewArrivals,
+}: ProductsSectionProps) {
+  const [tab, setTab] = useState<'bestsellers'|'featured'|'new'>('bestsellers');
+  const { data: bestsellers = [] } = useBestSellers(initialBestSellers);
+  const { data: featured = [] } = useFeaturedProducts(initialFeatured);
+  const { data: newArrivals = [] } = useQuery({
+    queryKey: ['new-arrivals'],
+    queryFn: async () => {
+      const { data } = await api.get('/products/new-arrivals');
+      return data.products;
+    },
+    initialData: initialNewArrivals,
+  });
+
+  const products = tab === 'bestsellers' ? bestsellers : tab === 'featured' ? featured : newArrivals;
 
   return (
     <section className="bg-[#111] py-20">

@@ -5,7 +5,8 @@ import { deleteFromCloudinary } from '../config/cloudinary';
 
 export const getBannersByPlacement = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const banners = await Banner.find({ placement: req.params.placement, isActive: true, $or: [{ endsAt: { $gte: new Date() } }, { endsAt: null }] }).sort('displayOrder');
+    const banners = await Banner.find({ placement: String(req.params.placement) as any, isActive: true, $or: [{ endsAt: { $gte: new Date() } }, { endsAt: null }] }).sort('displayOrder').lean();
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, banners });
   } catch (e) { next(e); }
 };

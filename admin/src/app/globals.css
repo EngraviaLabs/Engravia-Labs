@@ -1,6 +1,13 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --color-gold: #D4AF37;
+  --color-light-gold: #F5E6A3;
+  --color-dark-bg: #0D0D0D;
+  --color-card-bg: #1A1A1A;
+  --font-cinzel: var(--font-cinzel), serif;
+  --font-poppins: var(--font-poppins), sans-serif;
+}
 
 :root {
   --gold: #D4AF37;
@@ -9,8 +16,10 @@
   --black-2: #1A1A1A;
 }
 
-* { box-sizing: border-box; }
-body { background: var(--black); color: #fff; font-family: var(--font-poppins), sans-serif; }
+@layer base {
+  * { box-sizing: border-box; }
+  body { background: var(--black); color: #fff; font-family: var(--font-poppins), sans-serif; }
+}
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #111; }

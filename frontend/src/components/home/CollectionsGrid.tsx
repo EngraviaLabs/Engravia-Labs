@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import SectionHeader from '../ui/SectionHeader';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../lib/utils';
 
 const fallbackCategories = [
   { name:'Marble Name Plates', count:'48', slug:'marble-name-plates', icon:'◈' },
@@ -26,7 +26,7 @@ export default function CollectionsGrid({ categories }: { categories?: any[] }) 
             <Link key={cat.slug||cat._id} href={`/collection/${cat.slug}`}
               className="group relative aspect-[3/4] bg-[#1A1A1A] border border-[rgba(212,175,55,0.15)] rounded-2xl overflow-hidden hover:border-[rgba(212,175,55,0.5)] hover:-translate-y-1.5 shadow-xl transition-all duration-300 flex flex-col justify-end">
               {cat.image?.url ? (
-                <Image src={getImageUrl(cat.image.url)} alt={cat.name} fill unoptimized className="object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-500 rounded-2xl" sizes="(max-width:768px) 50vw, 25vw" />
+                <Image src={getImageUrl(cat.image.url)} alt={cat.name} fill unoptimized={isInlineImage(cat.image.url)} className="object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-500 rounded-2xl" sizes="(max-width:768px) 50vw, 25vw" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="absolute inset-0 opacity-[0.06]" style={{backgroundImage:'repeating-linear-gradient(-45deg,#D4AF37 0px,#D4AF37 1px,transparent 1px,transparent 20px)'}} />

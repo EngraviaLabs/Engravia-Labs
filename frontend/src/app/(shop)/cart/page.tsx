@@ -3,10 +3,11 @@ import Navbar from '../../../components/layout/Navbar';
 import Footer from '../../../components/layout/Footer';
 import { useCart } from '../../../hooks/useCart';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import api from '../../../lib/api';
 import toast from 'react-hot-toast';
-import { getImageUrl } from '../../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../../lib/utils';
 
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../../store/slices/authSlice';
@@ -59,8 +60,8 @@ export default function CartPage() {
               <div className="lg:col-span-2 space-y-4">
                 {items.map((item, i) => (
                   <div key={i} className="bg-[#1A1A1A] border border-[rgba(212,175,55,0.1)] p-5 flex gap-5">
-                    <div className="w-24 h-24 flex-shrink-0 bg-[#111] border border-[rgba(212,175,55,0.1)] overflow-hidden">
-                      {item.product.images?.[0] ? <img src={getImageUrl(item.product.images[0].url)} alt={item.product.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center font-cinzel text-[#D4AF37] text-xs">EL</div>}
+                    <div className="w-24 h-24 relative flex-shrink-0 bg-[#111] border border-[rgba(212,175,55,0.1)] overflow-hidden">
+                      {item.product.images?.[0] ? <Image src={getImageUrl(item.product.images[0].url)} alt={item.product.name} fill unoptimized={isInlineImage(item.product.images[0].url)} sizes="96px" className="object-cover" /> : <div className="w-full h-full flex items-center justify-center font-cinzel text-[#D4AF37] text-xs">EL</div>}
                     </div>
                     <div className="flex-1">
                       <div className="font-cinzel text-[14px] font-semibold text-white mb-1">{item.product.name}</div>

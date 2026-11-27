@@ -7,21 +7,13 @@ const nextConfig = {
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },
     ],
+    formats: ['image/avif', 'image/webp'],
+    dangerouslyAllowLocalIP: true,
   },
   compress: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: ['@tanstack/react-query', 'framer-motion'],
-  },
-  async headers() {
-    return [
-      {
-        source: '/_next/static/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-        ],
-      },
-    ];
+    optimizePackageImports: ['@tanstack/react-query', 'recharts'],
   },
 };
 

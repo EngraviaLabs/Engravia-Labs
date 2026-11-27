@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../../../../store/slices/authSlice';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import api from '../../../../lib/api';
 import { getImageUrl } from '../../../../lib/utils';
 import Navbar from '../../../../components/layout/Navbar';
@@ -10,7 +10,9 @@ import Footer from '../../../../components/layout/Footer';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 
-export default function OrderDetailPage({ params }: { params: { orderId: string } }) {
+export default function OrderDetailPage() {
+  const params = useParams<{ orderId: string }>();
+  const orderId = params.orderId;
   const user = useSelector(selectUser);
   const router = useRouter();
   const [order, setOrder] = useState<any>(null);
@@ -19,14 +21,15 @@ export default function OrderDetailPage({ params }: { params: { orderId: string 
 
   useEffect(() => {
     if (!user) { router.push('/auth/login'); return; }
-    api.get(`/orders/my/${params.orderId}`).then(r => setOrder(r.data.order)).catch(() => router.push('/account/orders')).finally(() => setLoading(false));
-  }, [user, params.orderId]);
+    if (!orderId) return;
+    api.get(`/orders/my/${orderId}`).then(r => setOrder(r.data.order)).catch(() => router.push('/account/orders')).finally(() => setLoading(false));
+  }, [user, orderId, router]);
 
   const cancelOrder = async () => {
     if (!confirm('Cancel this order?')) return;
     setCancelling(true);
     try {
-      const { data } = await api.patch(`/orders/my/${params.orderId}/cancel`, { reason: 'Cancelled by customer' });
+      const { data } = await api.patch(`/orders/my/${orderId}/cancel`, { reason: 'Cancelled by customer' });
       setOrder(data.order);
       toast.success('Order cancelled');
     } catch (err: any) { toast.error(err.response?.data?.message || 'Cannot cancel'); } finally { setCancelling(false); }

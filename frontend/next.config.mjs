@@ -7,12 +7,13 @@ const nextConfig = {
       { protocol: 'https', hostname: '**' },
       { protocol: 'http', hostname: '**' },
     ],
-    formats: ['image/webp', 'image/avif'],
+    formats: ['image/avif', 'image/webp'],
+    dangerouslyAllowLocalIP: true,
   },
   compress: true,
   poweredByHeader: false,
   experimental: {
-    optimizePackageImports: ['swiper', '@reduxjs/toolkit', '@tanstack/react-query', 'framer-motion'],
+    optimizePackageImports: ['@reduxjs/toolkit', '@tanstack/react-query'],
   },
   async headers() {
     return [
@@ -22,12 +23,6 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        ],
-      },
-      {
-        source: '/_next/static/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
       {

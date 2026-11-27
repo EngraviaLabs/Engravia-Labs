@@ -9,6 +9,7 @@ import Newsletter from '../components/home/Newsletter';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import CartDrawer from '../components/ui/CartDrawer';
+import { fetchServerApi } from '../lib/serverApi';
 
 export const metadata: Metadata = {
   title: 'ENGRAVIA LABS – Luxury Black Marble Engravings | India',
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://engravialabs.com' },
 };
 
-// JSON-LD structured data
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
@@ -33,7 +33,21 @@ const jsonLd = {
   aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.9', reviewCount: '2400' },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [categoriesRes, bestSellersRes, featuredRes, newArrivalsRes, testimonialsRes] = await Promise.all([
+    fetchServerApi<{ categories?: any[] }>('/categories', 120),
+    fetchServerApi<{ products?: any[] }>('/products/bestsellers', 60),
+    fetchServerApi<{ products?: any[] }>('/products/featured', 60),
+    fetchServerApi<{ products?: any[] }>('/products/new-arrivals', 60),
+    fetchServerApi<{ testimonials?: any[] }>('/testimonials', 120),
+  ]);
+
+  const categories = categoriesRes?.categories;
+  const bestSellers = bestSellersRes?.products;
+  const featured = featuredRes?.products;
+  const newArrivals = newArrivalsRes?.products;
+  const testimonials = testimonialsRes?.testimonials;
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -41,10 +55,14 @@ export default function HomePage() {
       <main>
         <HeroSection />
         <FeaturesBar />
-        <CollectionsGrid />
-        <ProductsSection />
+        <CollectionsGrid categories={categories} />
+        <ProductsSection
+          initialBestSellers={bestSellers}
+          initialFeatured={featured}
+          initialNewArrivals={newArrivals}
+        />
         <LuxurySection />
-        <Testimonials />
+        <Testimonials initialTestimonials={testimonials} />
         <Newsletter />
       </main>
       <Footer />

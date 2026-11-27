@@ -49,6 +49,7 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
       Product.find(filter).populate('category','name slug').sort(sort as string).skip(skip).limit(+limit).select('-customizationFields -seo').lean(),
       Product.countDocuments(filter),
     ]);
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products, pagination: getPaginationData(+page, +limit, total, products.length) });
   } catch (e) { next(e); }
 };
@@ -60,6 +61,17 @@ export const getProductBySlug = async (req: Request, res: Response, next: NextFu
       .populate('relatedProducts','name slug images price salePrice rating numReviews')
       .lean();
     if (!product) return next(new AppError('Product not found.', 404));
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json({ success: true, product });
+  } catch (e) { next(e); }
+};
+
+export const getAdminProductById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate('category', 'name slug')
+      .lean();
+    if (!product) return next(new AppError('Product not found.', 404));
     res.json({ success: true, product });
   } catch (e) { next(e); }
 };
@@ -68,6 +80,7 @@ export const getFeaturedProducts = async (req: Request, res: Response, next: Nex
   try {
     const products = await Product.find({ isFeatured: true, isActive: true }).limit(8).sort('-createdAt')
       .populate('category','name slug').select('name slug images price salePrice rating numReviews category isBestSeller').lean();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }
 };
@@ -76,6 +89,7 @@ export const getBestSellers = async (req: Request, res: Response, next: NextFunc
   try {
     const products = await Product.find({ isBestSeller: true, isActive: true }).limit(8).sort('-salesCount')
       .populate('category','name slug').select('name slug images price salePrice rating numReviews category').lean();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }
 };
@@ -84,6 +98,7 @@ export const getNewArrivals = async (req: Request, res: Response, next: NextFunc
   try {
     const products = await Product.find({ isActive: true }).limit(8).sort('-createdAt')
       .populate('category','name slug').select('name slug images price salePrice rating numReviews category').lean();
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, products });
   } catch (e) { next(e); }
 };
@@ -106,6 +121,8 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
       features: parseJSON(req.body.features) || [],
       tags: parseJSON(req.body.tags) || [],
       material: parseJSON(req.body.material) || [],
+      colors: parseJSON(req.body.colors) || [],
+      sizes: parseJSON(req.body.sizes) || [],
       seo: parseJSON(req.body.seo) || {},
       shippingInfo: parseJSON(req.body.shippingInfo) || {},
     });
@@ -119,8 +136,8 @@ export const updateProduct = async (req: Request, res: Response, next: NextFunct
     const product = await Product.findById(req.params.id);
     if (!product) return next(new AppError('Product not found.', 404));
     const updates: any = { ...req.body };
-    if (req.body.name && req.body.name !== product.name) updates.slug = await genUniqueSlug(req.body.name, req.params.id);
-    ['customizationFields','specifications','features','tags','material','seo','shippingInfo'].forEach(f => {
+    if (req.body.name && req.body.name !== product.name) updates.slug = await genUniqueSlug(req.body.name, req.params.id as string);
+    ['customizationFields','specifications','features','tags','material','colors','sizes','seo','shippingInfo'].forEach(f => {
       if (updates[f] && typeof updates[f] === 'string') { try { updates[f] = JSON.parse(updates[f]); } catch {} }
     });
     if (req.files && (req.files as any[]).length > 0) {

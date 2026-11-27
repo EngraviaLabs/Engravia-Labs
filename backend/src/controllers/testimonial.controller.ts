@@ -5,7 +5,8 @@ import { deleteFromCloudinary } from '../config/cloudinary';
 
 export const getPublishedTestimonials = async (_req: Request, res: Response, next: NextFunction) => {
   try {
-    const testimonials = await Testimonial.find({ isPublished: true }).sort('displayOrder');
+    const testimonials = await Testimonial.find({ isPublished: true }).sort('displayOrder').lean();
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, testimonials });
   } catch (e) { next(e); }
 };

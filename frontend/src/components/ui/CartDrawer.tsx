@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectCartOpen, setCartOpen } from '../../store/slices/cartSlice';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../lib/utils';
 import { useCart } from '../../hooks/useCart';
 
 export default function CartDrawer() {
@@ -32,9 +33,9 @@ export default function CartDrawer() {
             </div>
           ) : items.map((item, i) => (
             <div key={i} className="flex gap-4 p-4 bg-[#1A1A1A] border border-[rgba(212,175,55,0.08)]">
-              <div className="w-16 h-16 bg-[#111] flex-shrink-0 flex items-center justify-center border border-[rgba(212,175,55,0.1)]">
+              <div className="w-16 h-16 bg-[#111] relative flex-shrink-0 flex items-center justify-center border border-[rgba(212,175,55,0.1)] overflow-hidden">
                 {item.product.images?.[0] ? (
-                  <img src={getImageUrl(item.product.images[0].url)} alt={item.product.name} className="w-full h-full object-cover" />
+                  <Image src={getImageUrl(item.product.images[0].url)} alt={item.product.name} fill unoptimized={isInlineImage(item.product.images[0].url)} sizes="64px" className="object-cover" />
                 ) : (
                   <span className="text-[#D4AF37] text-xs font-cinzel">EL</span>
                 )}

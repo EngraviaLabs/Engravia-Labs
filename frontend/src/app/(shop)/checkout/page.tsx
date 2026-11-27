@@ -296,7 +296,6 @@ export default function CheckoutPage() {
         </div>
       </main>
       <Footer />
-      <script src="https://checkout.razorpay.com/v1/checkout.js" async />
     </>
   );
 }

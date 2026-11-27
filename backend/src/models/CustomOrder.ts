@@ -26,9 +26,8 @@ const customOrderSchema = new Schema<ICustomOrder>({
   adminNotes: String,
   convertedOrderId: { type: Schema.Types.ObjectId, ref: 'Order' },
 }, { timestamps: true });
-customOrderSchema.pre('save', function (next) {
+customOrderSchema.pre('save', async function () {
   if (this.isModified('status')) this.statusHistory.push({ status: this.status, timestamp: new Date() });
-  next();
 });
 customOrderSchema.index({ user: 1, createdAt: -1 });
 customOrderSchema.index({ status: 1, createdAt: -1 });

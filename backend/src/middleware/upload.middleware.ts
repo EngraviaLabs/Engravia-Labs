@@ -1,5 +1,4 @@
 import multer from 'multer';
-import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import cloudinary from '../config/cloudinary';
 import path from 'path';
 import fs from 'fs';
@@ -14,16 +13,40 @@ const isCloudinaryConfigured = Boolean(
   !process.env.CLOUDINARY_API_SECRET.includes('placeholder')
 );
 
-const createStorage = (folder: string) => {
-  if (isCloudinaryConfigured) {
-    return new CloudinaryStorage({
-      cloudinary,
-      params: {
+const createCloudinaryStorage = (folder: string): multer.StorageEngine => ({
+  _handleFile: (_req, file, cb) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
         folder: `engravia-labs/${folder}`,
         allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
         transformation: [{ quality: 'auto', fetch_format: 'auto' }],
-      } as any,
-    });
+      },
+      (error, result) => {
+        if (error || !result) {
+          return cb(error || new Error('Cloudinary upload failed'));
+        }
+        cb(null, {
+          path: result.secure_url,
+          filename: result.public_id,
+          size: result.bytes,
+        } as Partial<Express.Multer.File>);
+      }
+    );
+
+    file.stream.on('error', (err) => cb(err));
+    file.stream.pipe(uploadStream);
+  },
+  _removeFile: (_req, file, cb) => {
+    if (file.filename) {
+      cloudinary.uploader.destroy(file.filename).catch(() => {});
+    }
+    cb(null);
+  },
+});
+
+const createStorage = (folder: string): multer.StorageEngine => {
+  if (isCloudinaryConfigured) {
+    return createCloudinaryStorage(folder);
   }
 
   const uploadDir = path.resolve(__dirname, '../../uploads', folder);
@@ -32,7 +55,7 @@ const createStorage = (folder: string) => {
   }
 
   return {
-    _handleFile: (_req: any, file: Express.Multer.File, cb: any) => {
+    _handleFile: (_req, file, cb) => {
       const chunks: Buffer[] = [];
       file.stream.on('data', (chunk: Buffer) => chunks.push(chunk));
       file.stream.on('end', () => {
@@ -56,11 +79,11 @@ const createStorage = (folder: string) => {
           path: fileUrl,
           filename: `uploads/${folder}/${filename}`,
           size: buffer.length,
-        });
+        } as Partial<Express.Multer.File>);
       });
-      file.stream.on('error', (err: any) => cb(err));
+      file.stream.on('error', (err) => cb(err));
     },
-    _removeFile: (_req: any, _file: Express.Multer.File, cb: any) => {
+    _removeFile: (_req, _file, cb) => {
       cb(null);
     },
   };
@@ -77,4 +100,3 @@ export const uploadBannerImage = multer({ storage: createStorage('banners'), fil
 export const uploadAvatarImage = multer({ storage: createStorage('avatars'), fileFilter, limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 export const uploadCustomOrderFiles = multer({ storage: createStorage('custom-orders'), fileFilter, limits: { fileSize: 8 * 1024 * 1024, files: 5 } });
 export const uploadBlogImage = multer({ storage: createStorage('blog'), fileFilter, limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
-

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getProducts, getProductBySlug, getFeaturedProducts, getBestSellers, getNewArrivals, createProduct, updateProduct, deleteProduct, toggleProductFlag, deleteProductImage } from '../controllers/product.controller';
+import { getProducts, getProductBySlug, getAdminProductById, getFeaturedProducts, getBestSellers, getNewArrivals, createProduct, updateProduct, deleteProduct, toggleProductFlag, deleteProductImage } from '../controllers/product.controller';
 import { protect, isAdmin } from '../middleware/auth.middleware';
 import { uploadProductImages } from '../middleware/upload.middleware';
 
@@ -8,6 +8,7 @@ router.get('/', getProducts);
 router.get('/featured', getFeaturedProducts);
 router.get('/bestsellers', getBestSellers);
 router.get('/new-arrivals', getNewArrivals);
+router.get('/admin/:id', protect, isAdmin, getAdminProductById);
 router.get('/:slug', getProductBySlug);
 router.post('/', protect, isAdmin, uploadProductImages.array('images', 10), createProduct);
 router.put('/:id', protect, isAdmin, uploadProductImages.array('images', 10), updateProduct);

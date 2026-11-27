@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Image from 'next/image';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../lib/utils';
 
 interface ImageZoomProps {
   src: string;
@@ -34,9 +34,9 @@ export default function ImageZoom({ src, alt, className = '' }: ImageZoomProps) 
         src={imageUrl}
         alt={alt}
         fill
-        unoptimized
+        unoptimized={isInlineImage(imageUrl)}
         className="object-cover transition-transform duration-300 group-hover:scale-105"
-        sizes="50vw"
+        sizes="(max-width: 1024px) 100vw, 50vw"
         priority
       />
       {zoomPos.show && (

@@ -1,6 +1,7 @@
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import { Metadata } from 'next';
+import Image from 'next/image';
 
 export const metadata: Metadata = {
   title: 'About Us – ENGRAVIA LABS',
@@ -68,7 +69,7 @@ export default function AboutPage() {
             <div className="grid grid-cols-2 gap-4">
               {showcaseImages.map((item) => (
                 <div key={item.title} className="group relative aspect-square rounded-xl overflow-hidden border border-[rgba(212,175,55,0.25)] shadow-lg hover:border-[#D4AF37] transition-all duration-300">
-                  <img src={item.src} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                  <Image src={item.src} alt={item.title} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover group-hover:scale-110 transition-transform duration-500" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
                   <div className="absolute bottom-3 left-3 right-3 text-left">
                     <div className="font-cinzel text-[13px] font-bold text-[#D4AF37]">{item.title}</div>

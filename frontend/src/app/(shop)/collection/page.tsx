@@ -5,7 +5,7 @@ import Navbar from '../../../components/layout/Navbar';
 import Footer from '../../../components/layout/Footer';
 import CartDrawer from '../../../components/ui/CartDrawer';
 import { useCategories } from '../../../hooks/useProducts';
-import { getImageUrl } from '../../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../../lib/utils';
 
 export default function CollectionsPage() {
   const { data: categories, isLoading } = useCategories();
@@ -47,7 +47,7 @@ export default function CollectionsPage() {
                       src={getImageUrl(cat.image.url)}
                       alt={cat.name}
                       fill
-                      unoptimized
+                      unoptimized={isInlineImage(cat.image.url)}
                       className="object-cover opacity-70 group-hover:opacity-90 group-hover:scale-105 transition-all duration-500 rounded-2xl"
                       sizes="(max-width: 768px) 50vw, 25vw"
                     />

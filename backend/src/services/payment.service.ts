@@ -15,7 +15,7 @@ const key_secret = (process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_KEY_
 const razorpay = new Razorpay({ key_id, key_secret });
 
 const stripeSecret = process.env.STRIPE_SECRET || 'sk_test_mock';
-const stripe = new Stripe(stripeSecret, { apiVersion: '2024-04-10' as any });
+const stripe = new Stripe(stripeSecret);
 
 export const createRazorpayOrder = async (amount: number, receipt: string) => {
   return razorpay.orders.create({

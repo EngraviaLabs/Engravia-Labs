@@ -3,7 +3,7 @@ import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getImageUrl } from '../../lib/utils';
+import { getImageUrl, isInlineImage } from '../../lib/utils';
 
 export const metadata: Metadata = {
   title: 'Blog – ENGRAVIA LABS',
@@ -16,7 +16,10 @@ async function getBlogs(searchParams: { [key: string]: string | undefined }) {
     const params = new URLSearchParams();
     if (searchParams.page) params.set('page', searchParams.page);
     if (searchParams.search) params.set('search', searchParams.search);
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/blogs?${params}`, { next: { revalidate: 300 } });
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/blogs?${params}`, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(2500),
+    });
     if (!res.ok) throw new Error();
     return res.json();
   } catch {
@@ -30,8 +33,9 @@ const fallbackPosts = [
   { _id: '3', slug: 'caring-for-stone-engravings', title: 'Caring for Your Stone Engravings: A Complete Guide', excerpt: 'Simple maintenance tips to keep your marble and granite pieces looking pristine for generations.', publishedAt: new Date().toISOString(), author: { name: 'Amit Verma' } },
 ];
 
-export default async function BlogPage({ searchParams }: { searchParams: { [key: string]: string | undefined } }) {
-  const { blogs } = await getBlogs(searchParams);
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | undefined }> }) {
+  const resolvedParams = await searchParams;
+  const { blogs } = await getBlogs(resolvedParams);
   const posts = blogs?.length ? blogs : fallbackPosts;
 
   return (
@@ -56,7 +60,7 @@ export default async function BlogPage({ searchParams }: { searchParams: { [key:
               <Link key={post._id} href={`/blog/${post.slug}`} className="group bg-[#1A1A1A] border border-[rgba(212,175,55,0.1)] hover:border-[rgba(212,175,55,0.4)] transition-all overflow-hidden block">
                 <div className="aspect-[16/10] bg-[#111] relative overflow-hidden">
                   {post.featuredImage?.url ? (
-                    <Image src={getImageUrl(post.featuredImage.url)} alt={post.title} fill unoptimized className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="33vw" />
+                    <Image src={getImageUrl(post.featuredImage.url)} alt={post.title} fill unoptimized={isInlineImage(post.featuredImage.url)} className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, 33vw" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <div className="border border-[rgba(212,175,55,0.2)] w-16 h-16 flex items-center justify-center text-[#D4AF37] text-xl">✦</div>

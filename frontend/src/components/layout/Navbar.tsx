@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectCartCount, toggleCart } from '../../store/slices/cartSlice';
 import { selectUser, clearCredentials } from '../../store/slices/authSlice';
@@ -15,8 +16,11 @@ export default function Navbar() {
   const dispatch = useDispatch();
 
   useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handler);
+    const handler = () => {
+      const next = window.scrollY > 20;
+      setScrolled(prev => (prev === next ? prev : next));
+    };
+    window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
@@ -34,10 +38,13 @@ export default function Navbar() {
       <nav className="max-w-[1280px] mx-auto px-3 sm:px-6 h-[64px] sm:h-[72px] flex items-center justify-between gap-2">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 sm:gap-3.5 group shrink-0 min-w-0">
-          <img 
-            src="/images/logo-emblem.png" 
-            alt="Engravia Labs Seal" 
-            className="h-8 xs:h-9 sm:h-11 w-auto object-contain filter drop-shadow-[0_0_12px_rgba(212,175,55,0.4)] group-hover:scale-105 group-hover:drop-shadow-[0_0_18px_rgba(212,175,55,0.7)] transition-all duration-300 shrink-0" 
+          <Image
+            src="/images/logo-emblem.png"
+            alt="Engravia Labs Seal"
+            width={44}
+            height={44}
+            priority
+            className="h-8 xs:h-9 sm:h-11 w-auto object-contain filter drop-shadow-[0_0_12px_rgba(212,175,55,0.4)] group-hover:scale-105 group-hover:drop-shadow-[0_0_18px_rgba(212,175,55,0.7)] transition-all duration-300 shrink-0"
           />
           <div className="flex flex-col shrink-0 min-w-0">
             <span className="font-cinzel text-[13px] xs:text-[15px] sm:text-[17px] font-bold tracking-[1.5px] sm:tracking-[3px] text-[#D4AF37] leading-none group-hover:text-[#F5E6A3] transition-colors whitespace-nowrap">

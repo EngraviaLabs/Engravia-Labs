@@ -3,8 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
-import mongoSanitize from 'express-mongo-sanitize';
 import rateLimit from 'express-rate-limit';
+import { sanitizeRequest } from './middleware/sanitize.middleware';
 import routes from './routes/index';
 import { errorHandler, notFound } from './middleware/error.middleware';
 
@@ -16,7 +16,7 @@ const allowedOrigins = [process.env.FRONTEND_URL, process.env.ADMIN_URL].filter(
 
 app.use(compression());
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-app.use(mongoSanitize());
+app.use(sanitizeRequest);
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {

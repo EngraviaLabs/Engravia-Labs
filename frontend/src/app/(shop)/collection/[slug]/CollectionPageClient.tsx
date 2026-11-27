@@ -11,13 +11,17 @@ const SORT_OPTIONS = [
   { value:'-salesCount',label:'Most Popular' },
 ];
 
-export default function CollectionPageClient({ slug }: { slug: string }) {
+export default function CollectionPageClient({ slug, initialData }: { slug: string; initialData?: any }) {
   const [sort, setSort] = useState('-createdAt');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useProducts({ slug, sort, minPrice:minPrice||undefined, maxPrice:maxPrice||undefined, page, limit:12 });
+  const isDefaultQuery = sort === '-createdAt' && !minPrice && !maxPrice && page === 1;
+  const { data, isLoading } = useProducts(
+    { slug, sort, minPrice: minPrice || undefined, maxPrice: maxPrice || undefined, page, limit: 12 },
+    isDefaultQuery ? initialData : undefined
+  );
   const products = data?.products || [];
   const pagination = data?.pagination;
   const title = slug.replace(/-/g,' ').replace(/\b\w/g, c=>c.toUpperCase());

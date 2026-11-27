@@ -45,13 +45,12 @@ const orderSchema = new Schema<IOrder>({
   refundAmount: Number, refundReason: String, refundedAt: Date,
 }, { timestamps: true });
 
-orderSchema.pre('save', async function (next) {
+orderSchema.pre('save', async function () {
   if (!this.orderNumber) {
     const count = await mongoose.model('Order').countDocuments();
     this.orderNumber = `EL-${String(count + 1001).padStart(6,'0')}`;
     this.statusHistory.push({ status: 'placed', timestamp: new Date() });
   }
-  next();
 });
 
 orderSchema.index({ user: 1, createdAt: -1 });

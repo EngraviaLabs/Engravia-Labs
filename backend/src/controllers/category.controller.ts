@@ -8,6 +8,7 @@ export const getCategories = async (_req: Request, res: Response, next: NextFunc
   try {
     const categories = await Category.find({ isVisible: true })
       .sort('displayOrder').populate('parent', 'name slug').lean();
+    res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
     res.json({ success: true, categories });
   } catch (e) { next(e); }
 };

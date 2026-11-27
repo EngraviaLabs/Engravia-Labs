@@ -5,12 +5,15 @@ import AdminShell from '../../../components/AdminShell';
 import { StatusBadge } from '../../../components/UIPrimitives';
 import api from '../../../lib/api';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../../../lib/utils';
 
 const ORDER_STATUSES = ['placed', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
 
-export default function OrderDetailPage({ params }: { params: { id: string } }) {
+export default function OrderDetailPage() {
+  const params = useParams<{ id: string }>();
+  const orderId = params.id;
   const qc = useQueryClient();
   const [updating, setUpdating] = useState(false);
   const [newStatus, setNewStatus] = useState('');
@@ -19,17 +22,18 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   const [courierName, setCourierName] = useState('');
 
   const { data: order, isLoading } = useQuery({
-    queryKey: ['admin-order', params.id],
-    queryFn: async () => (await api.get(`/orders/admin/${params.id}`)).data.order,
+    queryKey: ['admin-order', orderId],
+    queryFn: async () => (await api.get(`/orders/admin/${orderId}`)).data.order,
+    enabled: !!orderId,
   });
 
   const updateStatus = async () => {
     if (!newStatus) { toast.error('Select a status'); return; }
     setUpdating(true);
     try {
-      await api.patch(`/orders/admin/${params.id}/status`, { status: newStatus, note, trackingNumber: trackingNumber || undefined, courierName: courierName || undefined });
+      await api.patch(`/orders/admin/${orderId}/status`, { status: newStatus, note, trackingNumber: trackingNumber || undefined, courierName: courierName || undefined });
       toast.success('Order status updated');
-      qc.invalidateQueries({ queryKey: ['admin-order', params.id] });
+      qc.invalidateQueries({ queryKey: ['admin-order', orderId] });
       setNote(''); setTrackingNumber(''); setCourierName('');
     } catch (err: any) { toast.error(err.response?.data?.message || 'Update failed'); } finally { setUpdating(false); }
   };

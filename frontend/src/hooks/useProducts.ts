@@ -1,17 +1,18 @@
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 
-export const useProducts = (params: Record<string, any> = {}) => {
+export const useProducts = (params: Record<string, any> = {}, initialData?: any) => {
   return useQuery({
     queryKey: ['products', params],
     queryFn: async () => {
       const { data } = await api.get('/products', { params });
       return data;
     },
+    initialData,
   });
 };
 
-export const useProduct = (slug: string) => {
+export const useProduct = (slug: string, initialData?: any) => {
   return useQuery({
     queryKey: ['product', slug],
     queryFn: async () => {
@@ -19,26 +20,29 @@ export const useProduct = (slug: string) => {
       return data.product;
     },
     enabled: !!slug,
+    initialData,
   });
 };
 
-export const useFeaturedProducts = () => {
+export const useFeaturedProducts = (initialData?: any[]) => {
   return useQuery({
     queryKey: ['featured-products'],
     queryFn: async () => {
       const { data } = await api.get('/products/featured');
       return data.products;
     },
+    initialData,
   });
 };
 
-export const useBestSellers = () => {
+export const useBestSellers = (initialData?: any[]) => {
   return useQuery({
     queryKey: ['bestsellers'],
     queryFn: async () => {
       const { data } = await api.get('/products/bestsellers');
       return data.products;
     },
+    initialData,
   });
 };
 
@@ -54,13 +58,14 @@ export const useInfiniteProducts = (params: Record<string, any> = {}) => {
   });
 };
 
-export const useCategories = () => {
+export const useCategories = (initialData?: any[]) => {
   return useQuery({
     queryKey: ['categories'],
     queryFn: async () => {
       const { data } = await api.get('/categories');
       return data.categories;
     },
+    initialData,
   });
 };
 
