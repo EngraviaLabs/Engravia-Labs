@@ -10,9 +10,10 @@ type Props = { params: Promise<{ slug: string }> };
 
 const getBlog = cache(async (slug: string) => {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/blogs/${slug}`, {
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5000/api').replace('://localhost:', '://127.0.0.1:');
+    const res = await fetch(`${apiBase}/blogs/${slug}`, {
       next: { revalidate: 300 },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return null;
     const data = await res.json();

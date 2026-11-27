@@ -8,7 +8,7 @@ export const useProducts = (params: Record<string, any> = {}, initialData?: any)
       const { data } = await api.get('/products', { params });
       return data;
     },
-    initialData,
+    initialData: initialData ?? undefined,
   });
 };
 
@@ -20,7 +20,7 @@ export const useProduct = (slug: string, initialData?: any) => {
       return data.product;
     },
     enabled: !!slug,
-    initialData,
+    initialData: initialData ?? undefined,
   });
 };
 
@@ -31,7 +31,7 @@ export const useFeaturedProducts = (initialData?: any[]) => {
       const { data } = await api.get('/products/featured');
       return data.products;
     },
-    initialData,
+    initialData: initialData ?? undefined,
   });
 };
 
@@ -42,7 +42,7 @@ export const useBestSellers = (initialData?: any[]) => {
       const { data } = await api.get('/products/bestsellers');
       return data.products;
     },
-    initialData,
+    initialData: initialData ?? undefined,
   });
 };
 
@@ -65,7 +65,7 @@ export const useCategories = (initialData?: any[]) => {
       const { data } = await api.get('/categories');
       return data.categories;
     },
-    initialData,
+    initialData: initialData ?? undefined,
   });
 };
 

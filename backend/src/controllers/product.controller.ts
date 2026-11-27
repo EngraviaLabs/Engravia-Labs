@@ -56,7 +56,11 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
 
 export const getProductBySlug = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const product = await Product.findOne({ slug: req.params.slug, isActive: true })
+    const rawSlug = decodeURIComponent(String(req.params.slug || '')).trim();
+    const filter = mongoose.Types.ObjectId.isValid(rawSlug)
+      ? { $or: [{ slug: rawSlug.toLowerCase() }, { _id: rawSlug }], isActive: true }
+      : { slug: rawSlug.toLowerCase(), isActive: true };
+    const product = await Product.findOne(filter)
       .populate('category','name slug')
       .populate('relatedProducts','name slug images price salePrice rating numReviews')
       .lean();

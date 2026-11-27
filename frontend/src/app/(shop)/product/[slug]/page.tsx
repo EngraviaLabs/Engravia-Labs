@@ -37,7 +37,7 @@ export default async function ProductPage({ params }: Props) {
     <>
       <Navbar />
       <main className="min-h-screen bg-[#0D0D0D] pt-20">
-        <ProductPageClient slug={slug} initialProduct={product} />
+        <ProductPageClient slug={slug} initialProduct={product ?? undefined} />
       </main>
       <Footer />
       <CartDrawer />

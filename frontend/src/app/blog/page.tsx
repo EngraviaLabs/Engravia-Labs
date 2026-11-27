@@ -16,9 +16,10 @@ async function getBlogs(searchParams: { [key: string]: string | undefined }) {
     const params = new URLSearchParams();
     if (searchParams.page) params.set('page', searchParams.page);
     if (searchParams.search) params.set('search', searchParams.search);
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'}/blogs?${params}`, {
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5000/api').replace('://localhost:', '://127.0.0.1:');
+    const res = await fetch(`${apiBase}/blogs?${params}`, {
       next: { revalidate: 300 },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) throw new Error();
     return res.json();
