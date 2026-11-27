@@ -7,6 +7,26 @@ import { deleteFromCloudinary } from '../config/cloudinary';
 import slugify from '../utils/slugify';
 import { generateSKU } from '../utils/generateSKU';
 import { getPaginationData } from '../utils/pagination';
+import { sendDataUriImage, toPublicImageUrl } from '../utils/imageResponse';
+
+const serializeProductImages = (product: any): any => {
+  if (!product) return product;
+  const version = product.updatedAt ? new Date(product.updatedAt).getTime() : undefined;
+  return {
+    ...product,
+    ...(Array.isArray(product.images) && {
+      images: product.images.map((img: any, idx: number) => ({
+        ...img,
+        url: toPublicImageUrl(img.url, `/api/products/${product._id}/image/${img._id || idx}`, version),
+      })),
+    }),
+    ...(Array.isArray(product.relatedProducts) && {
+      relatedProducts: product.relatedProducts.map((rel: any) =>
+        typeof rel === 'object' && rel !== null ? serializeProductImages(rel) : rel
+      ),
+    }),
+  };
+};
 
 export const getProducts = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -50,7 +70,20 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
       Product.countDocuments(filter),
     ]);
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, products, pagination: getPaginationData(+page, +limit, total, products.length) });
+    res.json({ success: true, products: products.map(serializeProductImages), pagination: getPaginationData(+page, +limit, total, products.length) });
+  } catch (e) { next(e); }
+};
+
+export const getProductImage = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const product = await Product.findById(req.params.id).select('images').lean();
+    if (!product?.images?.length) return next(new AppError('Product image not found.', 404));
+    const imageKey = String(req.params.imageKey || '0');
+    const matched =
+      product.images.find((img: any) => img._id?.toString() === imageKey) ||
+      (/^\d+$/.test(imageKey) ? product.images[Number(imageKey)] : undefined);
+    if (!matched?.url) return next(new AppError('Product image not found.', 404));
+    return sendDataUriImage(res, matched.url);
   } catch (e) { next(e); }
 };
 
@@ -66,7 +99,7 @@ export const getProductBySlug = async (req: Request, res: Response, next: NextFu
       .lean();
     if (!product) return next(new AppError('Product not found.', 404));
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, product });
+    res.json({ success: true, product: serializeProductImages(product) });
   } catch (e) { next(e); }
 };
 
@@ -76,34 +109,34 @@ export const getAdminProductById = async (req: Request, res: Response, next: Nex
       .populate('category', 'name slug')
       .lean();
     if (!product) return next(new AppError('Product not found.', 404));
-    res.json({ success: true, product });
+    res.json({ success: true, product: serializeProductImages(product) });
   } catch (e) { next(e); }
 };
 
 export const getFeaturedProducts = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isFeatured: true, isActive: true }).limit(8).sort('-createdAt')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category isBestSeller').slice('images', 1).lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category isBestSeller updatedAt').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, products });
+    res.json({ success: true, products: products.map(serializeProductImages) });
   } catch (e) { next(e); }
 };
 
 export const getBestSellers = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isBestSeller: true, isActive: true }).limit(8).sort('-salesCount')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').slice('images', 1).lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category updatedAt').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, products });
+    res.json({ success: true, products: products.map(serializeProductImages) });
   } catch (e) { next(e); }
 };
 
 export const getNewArrivals = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const products = await Product.find({ isActive: true }).limit(8).sort('-createdAt')
-      .populate('category','name slug').select('name slug images price salePrice rating numReviews category').slice('images', 1).lean();
+      .populate('category','name slug').select('name slug images price salePrice rating numReviews category updatedAt').slice('images', 1).lean();
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-    res.json({ success: true, products });
+    res.json({ success: true, products: products.map(serializeProductImages) });
   } catch (e) { next(e); }
 };
 

@@ -8,6 +8,7 @@ import { AuthRequest } from '../middleware/auth.middleware';
 import emailService from '../services/email.service';
 import { getPaginationData } from '../utils/pagination';
 import { escapeRegex } from '../utils/regex';
+import { toPublicImageUrl } from '../utils/imageResponse';
 
 export const createOrder = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
@@ -36,7 +37,9 @@ export const createOrder = async (req: AuthRequest, res: Response, next: NextFun
       const price = product.salePrice && product.salePrice < product.price ? product.salePrice : product.price;
       const itemTotal = price * qty;
       subtotal += itemTotal;
-      orderItems.push({ product: product._id, name: product.name, image: product.images[0]?.url || '', sku: product.sku, price, quantity: qty, customization: item.customization, subtotal: itemTotal });
+      const firstImg = product.images[0] as any;
+      const imgUrl = toPublicImageUrl(firstImg?.url, `/api/products/${product._id}/image/${firstImg?._id || 0}`);
+      orderItems.push({ product: product._id, name: product.name, image: imgUrl, sku: product.sku, price, quantity: qty, customization: item.customization, subtotal: itemTotal });
     }
     
     // Coupon

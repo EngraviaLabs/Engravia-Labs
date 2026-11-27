@@ -22,7 +22,7 @@ export default function CategoriesPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const { data: categories = [], isLoading } = useQuery({
+  const { data: categories = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-categories'],
     queryFn: async () => (await api.get('/categories/admin/all')).data.categories,
   });
@@ -72,6 +72,11 @@ export default function CategoriesPage() {
 
       {isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-40 skeleton" />)}</div>
+      ) : isError ? (
+        <div className="bg-[#1A1A1A] border border-red-500/30 p-8 text-center">
+          <div className="text-red-400 text-sm mb-3">Failed to load categories. Please try again.</div>
+          <button onClick={() => refetch()} className="btn-outline text-[11px]">Retry</button>
+        </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {categories.map((cat: any) => (
